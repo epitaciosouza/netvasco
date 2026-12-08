@@ -1,6 +1,9 @@
 import fs from 'node:fs'
 import worker from './source.mjs'
 
+function cards(html){
+return Array.from(html.matchAll(/titulo-destaque-(?:grande|menor)"><a href="(?:https:\/\/www\.netvasco\.com\.br)?(\/n\/\d+\/[\w%-]+)"><img[^>]*src="(?:\.\.|https:\/\/www\.netvasco\.com\.br)?(\/img\/[\w./-]+)"[^>]*>(.*?)<\/a>/gs),m=>m.slice(1,4)).slice(0,5)
+}
 let html=await(await worker.fetch()).text()
 html=html.replace('</style>','aside a.lida,article a.lida strong{color:#757575}aside a.lida:hover,article a.lida:hover strong{text-decoration:underline}</style>').replace('</script>',`
 const links='aside a,article a',key='giro:leituras:',seen=new Set()
@@ -27,6 +30,25 @@ window.addEventListener('storage',paint)
 window.addEventListener('pageshow',paint)
 paint()
 
+${cards.toString()}
+async function updateCards(){
+ const box=document.querySelector('aside'),base='https://www.netvasco.com.br'
+ try{
+ const r=await fetch('https://corsproxy.net/?url='+base+'/?v='+Math.floor(Date.now()/1000),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(60000)})
+ if(!r.ok)throw Error()
+ const data=cards(await r.text())
+ if(data.length!==5||new Set(data.map(a=>a[0])).size!==5)throw Error()
+ const nodes=data.map(([url,img,t])=>{
+ const a=document.createElement('a'),pic=new Image(),txt=document.createElement('textarea')
+ a.href=base+url;a.target='_blank';a.rel='noopener'
+ pic.alt='';pic.referrerPolicy='no-referrer';pic.src=base+img
+ txt.innerHTML=t.replace(/<[^>]*>/g,'')
+ a.append(pic,txt.value.trim());return a
+ })
+ box.replaceChildren(...nodes);paint()
+ }catch{box.title='Destaques da última publicação disponível'}
+}
+updateCards()
 setInterval(()=>location.reload(),3600000)
 async function refresh(){
 let status=document.querySelector('main>small')
