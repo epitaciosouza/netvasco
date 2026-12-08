@@ -7,7 +7,7 @@ setInterval(()=>location.reload(),3600000)
 async function refresh(){
 let status=document.querySelector('main>small')
 try{
-let r=await fetch('https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.netvasco.com.br%2Fnews%2Frss.xml',{cache:'no-store'})
+let r=await fetch('https://api.rss2json.com/v1/api.json?rss_url=https://www.netvasco.com.br/news/rss.xml?x='+Date.now(),{cache:'no-store'})
 let data=await r.json(),list=document.querySelector('article')
 if(!data.items?.length)throw Error()
 let head=list.querySelector('a'),news=[]
@@ -16,15 +16,14 @@ let u=new URL(item.link)
 if(u.hostname!='www.netvasco.com.br'||u.protocol!='https:'||!u.pathname.startsWith('/n/'))continue
 if([...list.querySelectorAll('a')].some(a=>a.pathname===u.pathname))break
 let date=new Date(item.pubDate.replace(' ','T')+'Z')
-if(!isFinite(date)||date.getTime()<STAMP-60000)continue
+if(!isFinite(date)||date.getTime()<STAMP-86400000)continue
 let row=head.cloneNode(true);row.href=u.href;row.querySelector('strong').textContent=item.title;row.querySelector('time').textContent=date.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});news.push(row)
 }
 if(news.length){let title=document.createElement('h2');title.textContent='Novas notícias';list.prepend(title,...news);q.oninput()}
-status.textContent+=' · RSS consultado às '+new Date().toLocaleTimeString('pt-BR')
+status.textContent='Última notícia: '+list.querySelector('time').textContent+' | Página gerada em '+new Date(STAMP).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})
 }catch{status.textContent+=' · RSS indisponível'}
 }
 refresh()
-</script>`.replace('STAMP',Date.now()))
+</script>`.replaceAll('STAMP',Date.now()))
 new Function(html.split('<script>')[1].split('</script>')[0])
 if(!html.includes('Atualizado em'))throw Error('Fonte indisponível');fs.mkdirSync('public',{recursive:true});fs.writeFileSync('public/index.html',html)
-
