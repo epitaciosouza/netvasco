@@ -7,14 +7,14 @@ setInterval(()=>location.reload(),3600000)
 async function refresh(){
 let status=document.querySelector('main>small')
 try{
-let r=await fetch('https://api.rss2json.com/v1/api.json?rss_url=https://www.netvasco.com.br/news/rss.xml?x='+Date.now(),{cache:'no-store'})
+let r=await fetch('https://api.rss2json.com/v1/api.json?rss_url=https://www.netvasco.com.br/news/rss.xml?x='+Math.floor(Date.now()/1000),{cache:'no-store'})
 let data=await r.json(),list=document.querySelector('article')
 if(!data.items?.length)throw Error()
 let head=list.querySelector('a'),news=[]
 for(let item of data.items){
 let u=new URL(item.link)
 if(u.hostname!='www.netvasco.com.br'||u.protocol!='https:'||!u.pathname.startsWith('/n/'))continue
-if([...list.querySelectorAll('a')].some(a=>a.pathname===u.pathname))break
+if([...list.querySelectorAll('a')].some(a=>a.pathname===u.pathname))continue
 let date=new Date(item.pubDate.replace(' ','T')+'Z')
 if(!isFinite(date)||date.getTime()<STAMP-86400000)continue
 let row=head.cloneNode(true);row.href=u.href;row.querySelector('strong').textContent=item.title;row.querySelector('time').textContent=date.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});news.push(row)
